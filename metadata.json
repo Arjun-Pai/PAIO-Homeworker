@@ -1,0 +1,10 @@
+{
+  "name": "Neo AdSys AI Tools",
+  "description": "An interactive academic suite featuring study plan roadmaps, drag-and-drop document parsers, AI humanization iteration loops, high-quality media generation, and full Google Workspace connectivity.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

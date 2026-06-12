@@ -1,0 +1,110 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // Validation for notebook documents
+    function isValidNotebook(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.userId is string && data.userId.size() <= 128
+        && data.title is string && data.title.size() <= 200
+        && data.content is string && data.content.size() <= 100000
+        && data.folder is string && data.folder.size() <= 100
+        && data.tags is list && data.tags.size() <= 10
+        && (data.createdAt is string || data.createdAt is timestamp);
+    }
+    
+    function isSharedWithMe(data) {
+       return data.keys().hasAll(["sharedWith"]) && data.sharedWith is list && (request.auth.token.email in data.sharedWith);
+    }
+
+    // Validation for preferences
+    function isValidPreferences(data) {
+      return data.userId is string && data.userId.size() <= 128;
+    }
+
+    // Validation for progress
+    function isValidProgress(data) {
+      return data.userId is string && data.userId.size() <= 128
+        && data.featuresUsed is list && data.featuresUsed.size() <= 100
+        && data.milestones is list && data.milestones.size() <= 100
+        && data.points is number;
+    }
+
+    function isValidComment(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.userId is string && data.userId.size() <= 128
+        && data.userEmail is string && data.userEmail.size() <= 200
+        && data.text is string && data.text.size() <= 2000
+        && (data.createdAt is string || data.createdAt is timestamp);
+    }
+
+    // Rules for notebook documents
+    match /notebooks/{documentId} {
+      allow get: if isSignedIn() && isValidId(documentId) && (existing().userId == request.auth.uid || isSharedWithMe(existing()));
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isSharedWithMe(existing()));
+      
+      allow create: if isSignedIn() 
+        && isValidId(documentId)
+        && incoming().userId == request.auth.uid
+        && isValidNotebook(incoming());
+        
+      allow update: if isSignedIn()
+        && isValidId(documentId)
+        && (
+           // Owner update anything
+           (existing().userId == request.auth.uid && incoming().userId == request.auth.uid && isValidNotebook(incoming()))
+        );
+        
+      allow delete: if isSignedIn() && isValidId(documentId) && existing().userId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(documentId) && isValidId(commentId) && (get(/databases/$(database)/documents/notebooks/$(documentId)).data.userId == request.auth.uid || isSharedWithMe(get(/databases/$(database)/documents/notebooks/$(documentId)).data));
+        allow list: if isSignedIn() && isValidId(documentId) && (get(/databases/$(database)/documents/notebooks/$(documentId)).data.userId == request.auth.uid || isSharedWithMe(get(/databases/$(database)/documents/notebooks/$(documentId)).data));
+        
+        allow create: if isSignedIn() 
+          && isValidId(documentId)
+          && isValidId(commentId)
+          && (get(/databases/$(database)/documents/notebooks/$(documentId)).data.userId == request.auth.uid || isSharedWithMe(get(/databases/$(database)/documents/notebooks/$(documentId)).data))
+          && isValidComment(incoming())
+          && incoming().userId == request.auth.uid;
+        
+        allow update: if isSignedIn() && isValidId(documentId) && isValidId(commentId) && isValidComment(incoming()) && existing().userId == request.auth.uid && incoming().userId == request.auth.uid;
+        allow delete: if isSignedIn() && isValidId(documentId) && isValidId(commentId) && existing().userId == request.auth.uid;
+      }
+    }
+
+    // Rules for preferences
+    match /preferences/{userId} {
+      allow get, write: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+    }
+
+    // Rules for progress
+    match /progress/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(userId) && userId == request.auth.uid && isValidProgress(incoming()) && incoming().userId == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(userId) && userId == request.auth.uid && isValidProgress(incoming()) && incoming().userId == request.auth.uid && existing().userId == request.auth.uid;
+    }
+  }
+}

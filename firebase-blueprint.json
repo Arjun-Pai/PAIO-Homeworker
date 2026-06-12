@@ -1,0 +1,137 @@
+{
+  "entities": {
+    "NotebookDocument": {
+      "title": "NotebookDocument",
+      "description": "A saved study material document in the user's personal notebook",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier of the document"
+        },
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this document"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the document"
+        },
+        "content": {
+          "type": "string",
+          "description": "Markdown content of the study material"
+        },
+        "folder": {
+          "type": "string",
+          "description": "The folder/collection category"
+        },
+        "tags": {
+          "type": "array",
+          "description": "List of tags associated with the notebook",
+          "items": { "type": "string" }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when document was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when document was last updated"
+        },
+        "sharedWith": {
+          "type": "array",
+          "description": "List of emails this notebook is shared with",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["id", "userId", "title", "content"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "A comment on a shared notebook",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "userEmail": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "userEmail", "text", "createdAt"]
+    },
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Progress tracking for user milestons and features used",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "featuresUsed": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "milestones": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "points": {
+          "type": "number"
+        }
+      },
+      "required": ["userId"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Store individual student configuration",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "User identifier"
+        },
+        "favoriteTools": {
+          "type": "array",
+          "description": "Selected favorite tools in dashboard grid",
+          "items": { "type": "string" }
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Whether onboarding has been completed"
+        }
+      },
+      "required": ["userId"]
+    }
+  },
+  "firestore": {
+    "notebooks/{documentId}": {
+      "schema": "NotebookDocument",
+      "description": "User personal notebook entries containing study helpers, summaries, etc."
+    },
+    "notebooks/{documentId}/comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Comments on a notebook document"
+    },
+    "preferences/{userId}": {
+      "schema": "UserPreferences",
+      "description": "User-specific settings and favorite grids"
+    },
+    "progress/{userId}": {
+      "schema": "UserProgress",
+      "description": "Tracking user progress and milestones"
+    }
+  }
+}
