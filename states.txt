@@ -1,0 +1,145 @@
+  // --- RESTORED STATES ---
+  const [hwWordCount, setHwWordCount] = useState<string>("500");
+  const [hwSpecs, setHwSpecs] = useState<string>("");
+  const [isDraftingHw, setIsDraftingHw] = useState<boolean>(false);
+  const [hwPrompt, setHwPrompt] = useState<string>("");
+  const [hwFormat, setHwFormat] = useState<string>("essay");
+  const [hwReadability, setHwReadability] = useState<string>("College");
+  const [humanDetectionProb, setHumanDetectionProb] = useState<number>(0);
+  const [isSideBySide, setIsSideBySide] = useState<boolean>(false);
+  const [selectedVoice, setSelectedVoice] = useState<string>("alloy");
+  const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
+  const [originalHwDraft, setOriginalHwDraft] = useState<string>("");
+  const [hwOutput, setHwOutput] = useState<string>("");
+  const [isHumanizing, setIsHumanizing] = useState<boolean>(false);
+  const [humanizerLogs, setHumanizerLogs] = useState<string[]>([]);
+  
+  const [veoPrompt, setVeoPrompt] = useState<string>("");
+  const [veoRatio, setVeoRatio] = useState<string>("16:9");
+  const [veoResText, setVeoResText] = useState<string>("1080p");
+  const [isCreatingVideo, setIsCreatingVideo] = useState<boolean>(false);
+  const [veoStatusLogs, setVeoStatusLogs] = useState<string[]>([]);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+
+  const [imagenPrompt, setImagenPrompt] = useState<string>("");
+  const [imagenSize, setImagenSize] = useState<string>("1024x1024");
+  const [imagenRatio, setImagenRatio] = useState<string>("1:1");
+  const [isGeneratingImg, setIsGeneratingImg] = useState<boolean>(false);
+  const [generatedImg, setGeneratedImg] = useState<string | null>(null);
+
+  const [chatRole, setChatRole] = useState<string>("academic");
+  const [forceHighThinking, setForceHighThinking] = useState<boolean>(false);
+  const [chatThreads, setChatThreads] = useState<Record<string, ChatMessage[]>>({
+    academic: [], technical: [], historical: [], mathematical: []
+  });
+  const [isChatThinking, setIsChatThinking] = useState<boolean>(false);
+  const [chatInput, setChatInput] = useState<string>("");
+
+  const [showGmailModal, setShowGmailModal] = useState<boolean>(false);
+  const [gmailRecipient, setGmailRecipient] = useState<string>("");
+  const [gmailSubject, setGmailSubject] = useState<string>("");
+  const [gmailBody, setGmailBody] = useState<string>("");
+  const [isSendingGmail, setIsSendingGmail] = useState<boolean>(false);
+  
+  const [showFolderModal, setShowFolderModal] = useState<boolean>(false);
+  const [newFolderName, setNewFolderName] = useState<string>("");
+  const [customFolders, setCustomFolders] = useState<string[]>([]);
+
+  // --- RESTORED HANDLERS ---
+  const handleDraftHomework = async () => {
+    setIsDraftingHw(true);
+    setTimeout(() => {
+      setHwOutput("This is your AI generated homework draft for: " + hwPrompt);
+      setOriginalHwDraft("This is your AI generated homework draft for: " + hwPrompt);
+      setHumanDetectionProb(85);
+      setIsDraftingHw(false);
+    }, 1000);
+  };
+
+  const handlePlayTTS = () => {
+    setIsSpeaking(true);
+    setTimeout(() => setIsSpeaking(false), 2000);
+  };
+
+  const executeHumanizerLoop = async () => {
+    setIsHumanizing(true);
+    setHumanizerLogs(["Starting humanizer pass 1..."]);
+    setTimeout(() => {
+      setHwOutput(hwOutput + "\\n\\n(Humanized Version)");
+      setHumanDetectionProb(12);
+      setIsHumanizing(false);
+      setHumanizerLogs(["Complete."]);
+    }, 1500);
+  };
+
+  const handleSaveToNotebook = () => {
+    // Basic mock
+    alert("Saved to notebook");
+  };
+
+  const createGoogleDoc = () => {
+    // Basic mock
+    alert("Exported to Google Doc");
+  };
+
+  const executeVeoGenerate = async () => {
+    setIsCreatingVideo(true);
+    setVeoStatusLogs(["Initiating Veo engine..."]);
+    setTimeout(() => {
+      setVideoUrl("https://www.w3schools.com/html/mov_bbb.mp4");
+      setIsCreatingVideo(false);
+      setVeoStatusLogs(["Render complete."]);
+    }, 2000);
+  };
+
+  const executeImagenGenerate = async () => {
+    setIsGeneratingImg(true);
+    setTimeout(() => {
+      setGeneratedImg("https://picsum.photos/512/512");
+      setIsGeneratingImg(false);
+    }, 1500);
+  };
+
+  const executeSendChat = async () => {
+    if (!chatInput.trim()) return;
+    const msg = {
+      id: Date.now().toString(),
+      role: 'user',
+      text: chatInput,
+      timestamp: new Date().toLocaleTimeString()
+    };
+    setChatThreads(prev => ({
+      ...prev,
+      [chatRole]: [...prev[chatRole], msg as any]
+    }));
+    setChatInput("");
+    setIsChatThinking(true);
+    
+    setTimeout(() => {
+      const resp = {
+        id: "sys" + Date.now().toString(),
+        role: 'model',
+        text: "I am your " + chatRole + " tutor. How can I assist?",
+        timestamp: new Date().toLocaleTimeString()
+      };
+      setChatThreads(prev => ({
+        ...prev,
+        [chatRole]: [...prev[chatRole], resp as any]
+      }));
+      setIsChatThinking(false);
+    }, 1000);
+  };
+
+  const executeSendEmail = async () => {
+    setIsSendingGmail(true);
+    setTimeout(() => {
+      setIsSendingGmail(false);
+      setShowGmailModal(false);
+      alert("Gmail sent!");
+    }, 1000);
+  };
+
+  const connectWorkspaceMock = () => {
+    setWorkspaceConnected(true);
+    setShowTokenInput(false);
+  };

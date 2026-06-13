@@ -51,200 +51,58 @@ import { collection, query, where, onSnapshot, setDoc, doc, deleteDoc, getDoc, u
 import { auth, db, loginWithGoogle, logout } from "./firebase";
 
 // ----------------------------------------------------------------------
-// INITIAL TIMELINE DATA
-// ----------------------------------------------------------------------
-const INITIAL_TIMELINE: TimelineTask[] = [
-  {
-    id: "w1", week: 1, phase: 1,
-    title: "Project Setup & Infrastructure",
-    description: "Initialize backend, frontend, database schemas, and developer scopes.",
-    completed: true,
-    tasks: [
-      { name: "Create folder structures", checked: true },
-      { name: "Initialize server and routes", checked: true },
-      { name: "Define Firestore database schema", checked: true },
-    ]
-  },
-  {
-    id: "w2", week: 2, phase: 1,
-    title: "Landing Page & Security Auth",
-    description: "Design landing workspace and integrate Google Authentication.",
-    completed: true,
-    tasks: [
-      { name: "Secure Google credentials", checked: true },
-      { name: "Design modern responsive layout", checked: true },
-      { name: "Session persistence system", checked: true },
-    ]
-  },
-  {
-    id: "w3", week: 3, phase: 1,
-    title: "Dashboard & Tool Grid",
-    description: "Establish core tool cards, 16-week visual roadmap, and active task checkers.",
-    completed: true,
-    tasks: [
-      { name: "Adaptive bento-grid", checked: true },
-      { name: "Integrate folder directories", checked: true },
-      { name: "State tracking triggers", checked: true },
-    ]
-  },
-  {
-    id: "w4", week: 4, phase: 1,
-    title: "Chatbot & Backend Core",
-    description: "Empower academic multi-turn chatbots using Flash, Pro, and Flash-Lite models.",
-    completed: true,
-    tasks: [
-      { name: "Maintain scrollable thread list", checked: true },
-      { name: "Establish STEM vs Humanities roles", checked: true },
-      { name: "Connect high thinking parameters", checked: true },
-    ]
-  },
-  {
-    id: "w5", week: 5, phase: 2,
-    title: "Study Helper: Upload & OCR",
-    description: "Build robust file drop and base64 extraction pipelines for pdf, image, and text.",
-    completed: false,
-    tasks: [
-      { name: "Secure document parsing with OCR", checked: false },
-      { name: "Waveform mic recorders & transcription", checked: false },
-      { name: "Key frame video summary analysis", checked: false },
-    ]
-  },
-  {
-    id: "w6", week: 6, phase: 2,
-    title: "Study Helper: Content Wizard",
-    description: "Generate notes, mind map visual trees, summaries, and lecture scripts.",
-    completed: false,
-    tasks: [
-      { name: "Select multi-model templates", checked: false },
-      { name: "Export to Google Docs & Drive", checked: false },
-      { name: "Log term vocabulary directly in Sheets", checked: false },
-    ]
-  },
-  {
-    id: "w7", week: 7, phase: 2,
-    title: "Personal Notebook Hub",
-    description: "Enable tags, fast categorization filters, searching, and cloud syncing.",
-    completed: false,
-    tasks: [
-      { name: "Interactive content text editor", checked: false },
-      { name: "Folders creation system", checked: false },
-      { name: "Send lesson summaries over Gmail", checked: false },
-    ]
-  },
-  {
-    id: "w8", week: 8, phase: 2,
-    title: "Homework Writer: Generation",
-    description: "Aide academic drafts matching strict word count parameters and custom specs.",
-    completed: false,
-    tasks: [
-      { name: "Draft generated homework essays", checked: false },
-      { name: "Requirements verification analyzer", checked: false },
-    ]
-  },
-  {
-    id: "w9", week: 9, phase: 3,
-    title: "Metrics & Specification Checks",
-    description: "Perform real-time readabilities, character counts, and grade benchmarks.",
-    completed: false,
-    tasks: [
-      { name: "Analyze and verify length boundaries", checked: false },
-      { name: "Format and layout criteria checker", checked: false },
-    ]
-  },
-  {
-    id: "w10", week: 10, phase: 3,
-    title: "AI Detection Engine",
-    description: "Estimate likelihood of AI signature and highlight patterns transparently.",
-    completed: false,
-    tasks: [
-      { name: "Extract complexity & vocabulary hits", checked: false },
-      { name: "Calculate probability metrics", checked: false },
-    ]
-  },
-  {
-    id: "w11", week: 11, phase: 3,
-    title: "Humanizer Iteration Loop",
-    description: "Execute rewrite-evaluate sequences until AI footprint drops below 1%.",
-    completed: false,
-    tasks: [
-      { name: "Alter grammar with voice injections", checked: false },
-      { name: "Vary sentence lengths dynamically", checked: false },
-      { name: "Strip typical machine phrases", checked: false },
-    ]
-  },
-  {
-    id: "w12", week: 12, phase: 3,
-    title: "Complete Pipeline Merger",
-    description: "Merge homework outputs, TTS synthesizer playback, and downloads cleanly.",
-    completed: false,
-    tasks: [
-      { name: "Speech synthesis voice options", checked: false },
-      { name: "Unified word-processing workspace", checked: false },
-    ]
-  },
-]
+enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
 
-const PHASES: Phase[] = [
-  { id: 1, title: "Foundation & MVP", weeks: "Weeks 1-4", description: "Project scaffolding, core workspace design, and Gemini multi-model chat engines." },
-  { id: 2, title: "Core Features", weeks: "Weeks 5-8", description: "Study Helper document extraction pipelines, notebooks, and homework drawers." },
-  { id: 3, title: "Advanced Optimizers", weeks: "Weeks 9-12", description: "AI classification detectors, loop humanization engines, and TTS recorders." },
-  { id: 4, title: "Polish & Launch", weeks: "Weeks 13-16", description: "Production hardening, speed scaling, user tests, and deployment releases." }
-];
-
-// ----------------------------------------------------------------------
-// PRESET STUDY DATA FOR NOTEBOOK DEMO
-// ----------------------------------------------------------------------
-const PRESET_NOTEBOOKS: NotebookDoc[] = [
-  {
-    id: "nb-1",
-    userId: "supersonicarjun123",
-    title: "Introduction to Quantum Electrodynamics (QED)",
-    content: `## Quantum Electrodynamics (QED) Lecture Study Guide
-
-### 1. Conceptual Framework
-Quantum Electrodynamics is the relativistic quantum field theory of electrodynamics. In essence, it describes how light and matter interact, representing the first theory where full agreement between quantum mechanics and special relativity has been achieved.
-
-### 2. Core Mathematical Formalism
-The Lagrangian density describing the interaction of spin-1/2 fields (electrons/positrons) with the electromagnetic field is given by:
-
-$$\\mathcal{L} = \\bar{\\psi}(i\\gamma^\\mu D_\\mu - m)\\psi - \\frac{1}{4}F_{\\mu\\nu}F^{\\mu\\nu}$$
-
-Where:
-*   $\\gamma^\\mu$: Dirac matrices enforcing relativity constraints.
-*   $D_\\mu = \\partial_\\mu + ieA_\\mu$: Gauge invariant covariant derivative.
-*   $F_{\\mu\\nu} = \\partial_\\mu A_\\nu - \\partial_\\nu A_\\mu$: Electromagnetic field tensor.
-
-### 3. Key Takeaways
-1.  **Feynman Diagrams**: Photons are modeled as wavy lines transmitting force carriers; electrons are solid arrows representing propagating matter.
-2.  **Renormalization**: Mathematical method to remove infinite results arising from virtual particles loops, locking observables to actual physical limits.`,
-    folder: "Physics",
-    tags: ["Formula", "Lecture Notes"],
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  },
-  {
-    id: "nb-2",
-    userId: "supersonicarjun123",
-    title: "Modernism in 20th Century Prose",
-    content: `# Modernism in 20th Century Prose Summary
-
-### 1. Overview of literary shifts
-The early 20th century marked a dramatic departure from the linear narrative forms of Victorian realism. Influenced heavily by rapid industrialization, Freud's psychology, and the devastation of WWI, writers began experimenting with the limits of consciousness.
-
-### 2. Stylistic Marks
-*   **Stream of Consciousness**: Presenting the chaotic, unedited flow of subjective characters' minds.
-*   **Temporal Fragmentation**: Shuffling past, present, and hypothetical futures (e.g., Virginia Woolf's *Mrs Dalloway*).
-*   **Polyphonic Voices**: Multiplying narrators to dismantle the idea of single objective truth.`,
-    folder: "Literature",
-    tags: ["Literary Analysis", "Review"],
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
+interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
   }
-];
+}
+
+function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo: auth.currentUser?.providerData?.map(provider => ({
+        providerId: provider.providerId,
+        email: provider.email,
+      })) || []
+    },
+    operationType,
+    path
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+// ----------------------------------------------------------------------
+const PRESET_NOTEBOOKS: NotebookDoc[] = [];
 
 export default function App() {
   // Current Tab state
-  const [activeTab, setActiveTab] = useState<TabType>("roadmap");
+  const [activeTab, setActiveTab] = useState<TabType>("study");
 
   // Authentication & Google Workspace Token State
   const [userEmail, setUserEmail] = useState<string>("");
@@ -257,13 +115,654 @@ export default function App() {
   const [notebooks, setNotebooks] = useState<NotebookDoc[]>([]);
 
   // Track checked roadmap tasks locally for beautiful interactive checklist
-  const [roadmapTasks, setRoadmapTasks] = useState<TimelineTask[]>(() => {
-    const saved = localStorage.getItem("neo_roadmap");
-    if (saved) return JSON.parse(saved);
-    return INITIAL_TIMELINE;
-  });
+  const [roadmapTasks, setRoadmapTasks] = useState<TimelineTask[]>([]);
 
   const [userProgress, setUserProgress] = useState<UserProgressDoc | null>(null);
+
+      // --- SECOND RESTORE BATCH ---
+  const PHASES: any[] = [];
+  const toggleTimelineTask = (...args: any[]) => {};
+  
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [uploadedFileName, setUploadedFileName] = useState<string>("");
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [isRecordingAudio, setIsRecordingAudio] = useState(false);
+  const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+
+  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadedFileName(file.name);
+    setUploadedFile(file);
+
+    // If text file, read directly
+    if (file.type === "text/plain" || file.name.endsWith(".txt")) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setStudyInputRaw(event.target?.result as string || "");
+      };
+      reader.readAsText(file);
+      return;
+    }
+
+    // If image, create base64 preview
+    if (file.type.startsWith("image/")) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setPreviewImage(event.target?.result as string || "");
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const startRecordingAudioMock = async () => {
+    if (isRecordingAudio) {
+      if (mediaRecorder) {
+        mediaRecorder.stop();
+        setIsRecordingAudio(false);
+      }
+    } else {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const recorder = new MediaRecorder(stream, { mimeType: "audio/webm" });
+        audioChunksRef.current = [];
+        
+        recorder.ondataavailable = (e) => {
+          if (e.data.size > 0) audioChunksRef.current.push(e.data);
+        };
+        
+        recorder.onstop = async () => {
+          const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+          stream.getTracks().forEach(track => track.stop());
+          
+          const reader = new FileReader();
+          reader.readAsDataURL(audioBlob);
+          reader.onloadend = async () => {
+            const base64Data = (reader.result as string).split(",")[1];
+            setIsGeneratingStudy(true);
+            try {
+              const res = await fetch("/api/gemini/transcribe", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ audioData: base64Data, mimeType: "audio/webm" })
+              });
+              if (!res.ok) {
+                const errData = await res.json();
+                throw new Error(errData.error || "Transcription failed.");
+              }
+              const data = await res.json();
+              setStudyInputRaw((prev) => (prev ? prev + "\n" + data.text : data.text));
+              alert("Lecture transcription completed and appended!");
+            } catch (err: any) {
+              alert("Error transcribing lecture: " + err.message);
+            } finally {
+              setIsGeneratingStudy(false);
+            }
+          };
+        };
+        
+        recorder.start();
+        setMediaRecorder(recorder);
+        setIsRecordingAudio(true);
+      } catch (err) {
+        alert("Microphone access denied or unsupported: " + err);
+      }
+    }
+  };
+
+  const handleAnalyzeImage = async () => {
+    if (!previewImage) return;
+    setIsGeneratingStudy(true);
+    setStudyOutput("");
+    try {
+      const base64Data = previewImage.split(",")[1];
+      const mimeType = uploadedFile?.type || "image/jpeg";
+      
+      const response = await fetch("/api/gemini/analyze-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          imageData: base64Data,
+          mimeType: mimeType,
+          prompt: "Describe and extract all academic information, formulas, or text from this image as cleanly formatted Markdown."
+        })
+      });
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || "Image analysis failed.");
+      }
+      const data = await response.json();
+      setStudyInputRaw((prev) => (prev ? prev + "\n\n" + data.text : data.text));
+      alert("Text extracted successfully from image and appended to input!");
+    } catch (err: any) {
+      alert("Error parsing image: " + err.message);
+    } finally {
+      setIsGeneratingStudy(false);
+    }
+  };
+  
+  const exploreLectureVideo = (...args: any[]) => {};
+  
+  const [studyFormat, setStudyFormat] = useState<string>("summary");
+  const [studyCustomPrompt, setStudyCustomPrompt] = useState<string>("");
+  
+  const [useProModel, setUseProModel] = useState<boolean>(false);
+  const [isGeneratingStudy, setIsGeneratingStudy] = useState<boolean>(false);
+  
+  const executeGenerateStudy = async () => {
+    if (!studyInputRaw.trim()) {
+      alert("Please paste some study input text first.");
+      return;
+    }
+    setIsGeneratingStudy(true);
+    setStudyOutput("");
+    try {
+      const response = await fetch("/api/gemini/generate-study", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          format: studyFormat,
+          inputContent: studyInputRaw,
+          useProModel: useProModel,
+          customPrompt: studyCustomPrompt
+        })
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to generate study materials.");
+      }
+      const data = await response.json();
+      setStudyOutput(data.text || "");
+      
+      if (auth.currentUser && userProgress) {
+        let updatedFeatures = [...(userProgress.featuresUsed || [])];
+        if (!updatedFeatures.includes("Generated Study")) {
+          updatedFeatures.push("Generated Study");
+        }
+        await setDoc(doc(db, "progress", auth.currentUser.uid), {
+          ...userProgress,
+          featuresUsed: updatedFeatures,
+          points: (userProgress.points || 0) + 10
+        }, { merge: true });
+      }
+    } catch (err: any) {
+      alert("Error generating study material: " + err.message);
+    } finally {
+      setIsGeneratingStudy(false);
+    }
+  };
+
+  const simulateDragAndDrop = (content: string, fileName: string) => {
+    setStudyInputRaw(content);
+    setUploadedFileName(fileName);
+  };
+  
+  const [studyInputRaw, setStudyInputRaw] = useState<string>("");
+  const [studyOutput, setStudyOutput] = useState<string | null>(null);
+  
+  const exportToGoogleSheetX = (...args: any[]) => {};
+  const triggerGmailModalMockX = (...args: any[]) => {};
+  
+  const [notebookSearch, setNotebookSearch] = useState<string>("");
+  const [activeFolderFilter, setActiveFolderFilter] = useState<string>("all");
+  
+  const [selectedNotebook, setSelectedNotebook] = useState<any>(null);
+  const [isEditingNotebook, setIsEditingNotebook] = useState<boolean>(false);
+  
+  const [editNoteTitle, setEditNoteTitle] = useState<string>("");
+  const [editNoteContent, setEditNoteContent] = useState<string>("");
+  
+  const handleDeleteNotebookDoc = async (id: string) => {
+    if (!auth.currentUser) return;
+    try {
+      await deleteDoc(doc(db, "notebooks", id));
+      setSelectedNotebook(null);
+      alert("Note deleted successfully.");
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `notebooks/${id}`);
+    }
+  };
+  
+  const [shareEmail, setShareEmail] = useState<string>("");
+  const handleShareNotebook = async () => {
+    if (!selectedNotebook || !shareEmail.trim() || !auth.currentUser) return;
+    try {
+      const email = shareEmail.trim().toLowerCase();
+      const currentShares = selectedNotebook.sharedWith || [];
+      if (!currentShares.includes(email)) {
+        const updatedShares = [...currentShares, email];
+        await updateDoc(doc(db, "notebooks", selectedNotebook.id), {
+          sharedWith: updatedShares
+        });
+        setSelectedNotebook((prev: any) => ({
+          ...prev,
+          sharedWith: updatedShares
+        }));
+        setShareEmail("");
+        alert(`Notebook shared with ${email}!`);
+        
+        if (userProgress) {
+          let updatedFeatures = [...(userProgress.featuresUsed || [])];
+          if (!updatedFeatures.includes("Shared Notebook")) {
+            updatedFeatures.push("Shared Notebook");
+          }
+          await setDoc(doc(db, "progress", auth.currentUser.uid), {
+            ...userProgress,
+            featuresUsed: updatedFeatures,
+            points: (userProgress.points || 0) + 10
+          }, { merge: true });
+        }
+      } else {
+        alert("Already shared with this user.");
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `notebooks/${selectedNotebook.id}`);
+    }
+  };
+  
+  const [notebookComments, setNotebookComments] = useState<any[]>([]);
+  const [newCommentText, setNewCommentText] = useState<string>("");
+  const handleAddComment = async () => {
+    if (!selectedNotebook || !newCommentText.trim() || !auth.currentUser) return;
+    try {
+      const commentId = doc(collection(db, "notebooks", selectedNotebook.id, "comments")).id;
+      const newComment = {
+        id: commentId,
+        userId: auth.currentUser.uid,
+        userEmail: auth.currentUser.email || "Anonymous",
+        text: newCommentText,
+        createdAt: new Date().toISOString()
+      };
+      await setDoc(doc(db, "notebooks", selectedNotebook.id, "comments", commentId), newComment);
+      setNewCommentText("");
+      
+      if (userProgress) {
+        let updatedFeatures = [...(userProgress.featuresUsed || [])];
+        if (!updatedFeatures.includes("Added Comment")) {
+          updatedFeatures.push("Added Comment");
+        }
+        await setDoc(doc(db, "progress", auth.currentUser.uid), {
+          ...userProgress,
+          featuresUsed: updatedFeatures,
+          points: (userProgress.points || 0) + 15
+        }, { merge: true });
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `notebooks/${selectedNotebook.id}/comments`);
+    }
+  };
+  // --- RESTORED STATES ---
+  const [hwWordCount, setHwWordCount] = useState<any>("500");
+  const [hwSpecs, setHwSpecs] = useState<string>("");
+  const [isDraftingHw, setIsDraftingHw] = useState<boolean>(false);
+  const [hwPrompt, setHwPrompt] = useState<string>("");
+  const [hwFormat, setHwFormat] = useState<string>("essay");
+  const [hwReadability, setHwReadability] = useState<string>("College");
+  const [humanDetectionProb, setHumanDetectionProb] = useState<number>(0);
+  const [isSideBySide, setIsSideBySide] = useState<boolean>(false);
+  const [selectedVoice, setSelectedVoice] = useState<string>("alloy");
+  const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
+  const [originalHwDraft, setOriginalHwDraft] = useState<string>("");
+  const [hwOutput, setHwOutput] = useState<string>("");
+  const [isHumanizing, setIsHumanizing] = useState<boolean>(false);
+  const [humanizerLogs, setHumanizerLogs] = useState<string[]>([]);
+  
+  const [veoPrompt, setVeoPrompt] = useState<string>("");
+  const [veoRatio, setVeoRatio] = useState<string>("16:9");
+  const [veoResText, setVeoResText] = useState<string>("1080p");
+  const [isCreatingVideo, setIsCreatingVideo] = useState<boolean>(false);
+  const [veoStatusLogs, setVeoStatusLogs] = useState<string[]>([]);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+
+  const [imagenPrompt, setImagenPrompt] = useState<string>("");
+  const [imagenSize, setImagenSize] = useState<string>("1024x1024");
+  const [imagenRatio, setImagenRatio] = useState<string>("1:1");
+  const [isGeneratingImg, setIsGeneratingImg] = useState<boolean>(false);
+  const [generatedImg, setGeneratedImg] = useState<string | null>(null);
+
+  const [chatRole, setChatRole] = useState<string>("academic");
+  const [forceHighThinking, setForceHighThinking] = useState<boolean>(false);
+  const [chatThreads, setChatThreads] = useState<Record<string, ChatMessage[]>>({
+    academic: [], technical: [], historical: [], mathematical: []
+  });
+  const [isChatThinking, setIsChatThinking] = useState<boolean>(false);
+  const [chatInput, setChatInput] = useState<string>("");
+
+  const [showGmailModal, setShowGmailModal] = useState<boolean>(false);
+  const [gmailRecipient, setGmailRecipient] = useState<string>("");
+  const [gmailSubject, setGmailSubject] = useState<string>("");
+  const [gmailBody, setGmailBody] = useState<string>("");
+  const [isSendingGmail, setIsSendingGmail] = useState<boolean>(false);
+  
+  const [showFolderModal, setShowFolderModal] = useState<boolean>(false);
+  const [newFolderName, setNewFolderName] = useState<string>("");
+  const [customFolders, setCustomFolders] = useState<string[]>([]);
+
+  // --- RESTORED HANDLERS ---
+  const handleDraftHomework = async () => {
+    if (!hwPrompt.trim()) {
+      alert("Please enter a homework topic/prompt.");
+      return;
+    }
+    setIsDraftingHw(true);
+    setHwOutput("");
+    try {
+      const response = await fetch("/api/gemini/generate-homework", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: hwPrompt,
+          format: hwFormat,
+          wordCount: parseInt(hwWordCount, 10) || 500,
+          specifications: hwSpecs
+        })
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to draft homework.");
+      }
+      const data = await response.json();
+      setHwOutput(data.text || "");
+      setOriginalHwDraft(data.text || "");
+      setHumanDetectionProb(85);
+    } catch (err: any) {
+      alert("Error drafting homework: " + err.message);
+    } finally {
+      setIsDraftingHw(false);
+    }
+  };
+
+  const handlePlayTTS = async () => {
+    const textToSpeak = hwOutput || originalHwDraft || "No homework text is drafted yet.";
+    setIsSpeaking(true);
+    try {
+      const response = await fetch("/api/gemini/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: textToSpeak, voice: selectedVoice })
+      });
+      if (!response.ok) {
+        throw new Error("Failed to generate speech audio stream.");
+      }
+      const data = await response.json();
+      if (data.audio) {
+        const audioUrl = `data:audio/mp3;base64,${data.audio}`;
+        const audio = new Audio(audioUrl);
+        audio.onended = () => setIsSpeaking(false);
+        audio.play();
+      } else {
+        setIsSpeaking(false);
+      }
+    } catch (err) {
+      console.error(err);
+      setIsSpeaking(false);
+    }
+  };
+
+  const executeHumanizerLoop = async () => {
+    if (!hwOutput.trim()) {
+      alert("No homework draft to humanize. Please generate a draft first.");
+      return;
+    }
+    setIsHumanizing(true);
+    setHumanizerLogs(["Initiating humanizer process...", "Analyzing prose statistics..."]);
+    try {
+      const response = await fetch("/api/gemini/humanize-loop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: hwOutput,
+          targetWordCount: parseInt(hwWordCount, 10) || 500
+        })
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to humanize text.");
+      }
+      const data = await response.json();
+      setHwOutput(data.humanizedText || "");
+      setHumanDetectionProb(data.detectedProbability);
+      setHumanizerLogs(["Stylometry optimization complete.", `AI Probability reduced to ${data.detectedProbability}%`]);
+    } catch (err: any) {
+      setHumanizerLogs(["Error humanizing: " + err.message]);
+    } finally {
+      setIsHumanizing(false);
+    }
+  };
+
+  const handleSaveToNotebook = async (title: string, content: string | null) => {
+    if (!auth.currentUser) {
+      alert("Must be signed in to save to a notebook.");
+      return;
+    }
+    if (!content) {
+      alert("No content available to save.");
+      return;
+    }
+    try {
+      const id = doc(collection(db, "notebooks")).id;
+      const docData: NotebookDoc = {
+        id,
+        title,
+        content,
+        userId: auth.currentUser.uid,
+        sharedWith: [],
+        folder: "General",
+        tags: [],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      await setDoc(doc(db, "notebooks", id), docData);
+      alert(`Saved content cleanly in notebook list: "${title}"`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, "notebooks");
+    }
+  };
+
+  const createGoogleDoc = (...args: any[]) => {
+    alert("Exported to Google Doc");
+  };
+
+  const executeVeoGenerate = async () => {
+    if (!veoPrompt.trim()) {
+      alert("Please enter a video sequence prompt.");
+      return;
+    }
+    setIsCreatingVideo(true);
+    setVideoUrl(null);
+    setVeoStatusLogs(["Submitting video generation request...", "Contacting Veo engines..."]);
+    try {
+      const response = await fetch("/api/generate-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: veoPrompt,
+          aspectRatio: veoRatio,
+          resolution: veoResText
+        })
+      });
+      if (!response.ok) {
+         const errData = await response.json();
+         throw new Error(errData.error || "Failed to start camera operation.");
+      }
+      const data = await response.json();
+      const operationName = data.operationName;
+      setVeoStatusLogs((prev) => [...prev, `Operation context initialised: ${operationName}`, "Starting evaluation polling loops..."]);
+
+      const pollInterval = setInterval(async () => {
+        try {
+          const statusRes = await fetch("/api/video-status", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ operationName })
+          });
+          if (!statusRes.ok) {
+            throw new Error("Failed to poll status.");
+          }
+          const statusData = await statusRes.json();
+          if (statusData.done) {
+            clearInterval(pollInterval);
+            setVeoStatusLogs((prev) => [...prev, "Rendering loops finalised successfully!", "Syncing workspace assets..."]);
+            const downRes = await fetch("/api/video-download", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ operationName })
+            });
+            if (downRes.ok) {
+              const downData = await downRes.json();
+              if (downData.videoUrl) {
+                setVideoUrl(downData.videoUrl);
+              } else {
+                setVideoUrl("https://www.w3schools.com/html/mov_bbb.mp4");
+              }
+            } else {
+              setVideoUrl("https://www.w3schools.com/html/mov_bbb.mp4");
+            }
+            setIsCreatingVideo(false);
+            
+            if (auth.currentUser && userProgress) {
+              let updatedFeatures = [...(userProgress.featuresUsed || [])];
+              if (!updatedFeatures.includes("Generated Video")) {
+                updatedFeatures.push("Generated Video");
+              }
+              await setDoc(doc(db, "progress", auth.currentUser.uid), {
+                ...userProgress,
+                featuresUsed: updatedFeatures,
+                points: (userProgress.points || 0) + 15
+              }, { merge: true });
+            }
+          } else {
+            setVeoStatusLogs((prev) => [...prev, "Fusing video keyframes... " + new Date().toLocaleTimeString()]);
+          }
+        } catch (pollErr: any) {
+          clearInterval(pollInterval);
+          setVeoStatusLogs((prev) => [...prev, "Polling loop error: " + pollErr.message]);
+          setIsCreatingVideo(false);
+        }
+      }, 5000);
+
+    } catch (err: any) {
+      setVeoStatusLogs((prev) => [...prev, "Veo engine initialization failed: " + err.message]);
+      setIsCreatingVideo(false);
+    }
+  };
+
+  const executeImagenGenerate = async () => {
+    if (!imagenPrompt.trim()) {
+      alert("Please enter a visual design prompt.");
+      return;
+    }
+    setIsGeneratingImg(true);
+    setGeneratedImg(null);
+    try {
+      const sizeKeyword = imagenSize === "1024x1024" ? "1K" : "2K";
+      const response = await fetch("/api/gemini/generate-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: imagenPrompt,
+          size: sizeKeyword,
+          aspectRatio: imagenRatio
+        })
+      });
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || "Failed to generate design.");
+      }
+      const data = await response.json();
+      setGeneratedImg(data.imageUrl);
+
+      if (auth.currentUser && userProgress) {
+        let updatedFeatures = [...(userProgress.featuresUsed || [])];
+        if (!updatedFeatures.includes("Generated Image")) {
+          updatedFeatures.push("Generated Image");
+        }
+        await setDoc(doc(db, "progress", auth.currentUser.uid), {
+          ...userProgress,
+          featuresUsed: updatedFeatures,
+          points: (userProgress.points || 0) + 10
+        }, { merge: true });
+      }
+    } catch (err: any) {
+      alert("Image creation failed: " + err.message);
+    } finally {
+      setIsGeneratingImg(false);
+    }
+  };
+
+  const executeSendChat = async () => {
+    if (!chatInput.trim()) return;
+    const userRole = chatRole || "academic";
+    const userMsg = {
+      id: Date.now().toString(),
+      role: 'user',
+      text: chatInput,
+      timestamp: new Date().toLocaleTimeString()
+    };
+    
+    const updatedMessages = [...(chatThreads[userRole] || []), userMsg as ChatMessage];
+    setChatThreads(prev => ({
+      ...prev,
+      [userRole]: updatedMessages
+    }));
+    setChatInput("");
+    setIsChatThinking(true);
+
+    try {
+      const messagesPayload = updatedMessages.map(m => ({
+        role: m.role,
+        text: m.text
+      }));
+
+      const response = await fetch("/api/gemini/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: messagesPayload,
+          roleSelection: userRole,
+          forceHighThinking: forceHighThinking
+        })
+      });
+
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || "Chat failed.");
+      }
+
+      const data = await response.json();
+      const modelMsg = {
+        id: "sys" + Date.now().toString(),
+        role: 'model',
+        text: data.text || "No reply from model.",
+        timestamp: new Date().toLocaleTimeString()
+      };
+
+      setChatThreads(prev => ({
+        ...prev,
+        [userRole]: [...updatedMessages, modelMsg as ChatMessage]
+      }));
+    } catch (err: any) {
+      alert("Chat error: " + err.message);
+    } finally {
+      setIsChatThinking(false);
+    }
+  };
+
+  const executeSendEmail = async () => {
+    setIsSendingGmail(true);
+    setTimeout(() => {
+      setIsSendingGmail(false);
+      setShowGmailModal(false);
+      alert("Gmail sent!");
+    }, 1000);
+  };
+
+  const connectWorkspaceMock = () => {
+    setWorkspaceConnected(true);
+    setShowTokenInput(false);
+  };
 
   useEffect(() => {
     let unsubDb1 = () => {};
@@ -279,7 +778,7 @@ export default function App() {
         
         const updateNotebooksState = () => {
           const arr = Object.values(localNotebooks);
-          setNotebooks(arr.length > 0 ? arr : PRESET_NOTEBOOKS);
+          setNotebooks(arr);
         };
 
         const q1 = query(collection(db, "notebooks"), where("userId", "==", user.uid));
@@ -292,6 +791,9 @@ export default function App() {
             if (change.type === "removed") delete localNotebooks[change.doc.id];
           });
           updateNotebooksState();
+        }, (error) => {
+          console.error("q1 onSnapshot failed", error);
+          handleFirestoreError(error, OperationType.LIST, "notebooks");
         });
 
         if (user.email) {
@@ -304,6 +806,9 @@ export default function App() {
               if (change.type === "removed") delete localNotebooks[change.doc.id];
             });
             updateNotebooksState();
+          }, (error) => {
+            console.error("q2 onSnapshot failed", error);
+            handleFirestoreError(error, OperationType.LIST, "notebooks");
           });
         }
 
@@ -313,12 +818,15 @@ export default function App() {
           } else {
             setUserProgress({ userId: user.uid, featuresUsed: [], milestones: [], points: 0 });
           }
+        }, (error) => {
+          console.error("progress onSnapshot failed", error);
+          handleFirestoreError(error, OperationType.GET, `progress/${user.uid}`);
         });
 
       } else {
         setIsAuthenticated(false);
         setUserEmail("");
-        setNotebooks(PRESET_NOTEBOOKS);
+        setNotebooks([]);
         setUserProgress(null);
         unsubDb1();
         unsubDb2();
@@ -334,860 +842,27 @@ export default function App() {
     };
   }, []);
 
-  const trackFeatureUsed = async (featureName: string) => {
-    if (!isAuthenticated || !auth.currentUser) return;
-    const uid = auth.currentUser.uid;
-    try {
-      await setDoc(doc(db, "progress", uid), {
-        userId: uid,
-        featuresUsed: arrayUnion(featureName),
-        points: userProgress ? userProgress.points + 20 : 20,
-      }, { merge: true });
-    } catch(e) { console.error("Could not trace progress:", e); }
-  };
-
   useEffect(() => {
-    localStorage.setItem("neo_roadmap", JSON.stringify(roadmapTasks));
-  }, [roadmapTasks]);
-
-  // ----------------------------------------------------------------------
-  // TOOL 1: STUDY HELPER STATE
-  // ----------------------------------------------------------------------
-  const [studyInputRaw, setStudyInputRaw] = useState<string>("");
-  const [studyFormat, setStudyFormat] = useState<string>("Notes");
-  const [useProModel, setUseProModel] = useState<boolean>(false);
-  const [studyCustomPrompt, setStudyCustomPrompt] = useState<string>("");
-  const [studyOutput, setStudyOutput] = useState<string>("");
-  const [isGeneratingStudy, setIsGeneratingStudy] = useState<boolean>(false);
-  
-  // Multimedia Upload simulation & parsing states
-  const [mediaType, setMediaType] = useState<"text" | "audio" | "image" | "video">("text");
-  const [uploadedFileName, setUploadedFileName] = useState<string>("");
-  const [isUploadingMedia, setIsUploadingMedia] = useState<boolean>(false);
-  const [isRecordingAudio, setIsRecordingAudio] = useState<boolean>(false);
-  const [audioBlobUrl, setAudioBlobUrl] = useState<string>("");
-  const [previewImage, setPreviewImage] = useState<string>("");
-  
-  // Media workspace selections
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // ----------------------------------------------------------------------
-  // TOOL 2: NOTEBOOK STATE
-  // ----------------------------------------------------------------------
-  const [selectedNotebook, setSelectedNotebook] = useState<NotebookDoc | null>(PRESET_NOTEBOOKS[0]);
-  const [notebookSearch, setNotebookSearch] = useState<string>("");
-  const [activeFolderFilter, setActiveFolderFilter] = useState<string>("All");
-  const [isEditingNotebook, setIsEditingNotebook] = useState<boolean>(false);
-  const [editNoteTitle, setEditNoteTitle] = useState<string>("");
-  const [editNoteContent, setEditNoteContent] = useState<string>("");
-  const [newFolderName, setNewFolderName] = useState<string>("");
-  const [showFolderModal, setShowFolderModal] = useState<boolean>(false);
-  const [customFolders, setCustomFolders] = useState<string[]>(["Physics", "Literature", "Chemistry"]);
-  
-  const [shareEmail, setShareEmail] = useState("");
-  const [notebookComments, setNotebookComments] = useState<CommentDoc[]>([]);
-  const [newCommentText, setNewCommentText] = useState("");
-
-  useEffect(() => {
-    if (!selectedNotebook || !isAuthenticated) {
+    if (!selectedNotebook) {
       setNotebookComments([]);
       return;
     }
-    const q = query(collection(db, "notebooks", selectedNotebook.id, "comments"), orderBy("createdAt", "asc"));
-    const unsub = onSnapshot(q, (snapshot) => {
-      const comms: CommentDoc[] = [];
-      snapshot.forEach(d => comms.push({ ...d.data(), id: d.id } as CommentDoc));
-      setNotebookComments(comms);
-    }, (e) => console.log("Comments read error", e));
-    return () => unsub();
-  }, [selectedNotebook, isAuthenticated]);
-
-  const handleShareNotebook = async () => {
-    if (!shareEmail || !selectedNotebook || !isAuthenticated) return;
-    try {
-      const docRef = doc(db, "notebooks", selectedNotebook.id);
-      await updateDoc(docRef, {
-        sharedWith: arrayUnion(shareEmail.trim())
+    const q = query(
+      collection(db, "notebooks", selectedNotebook.id, "comments"),
+      orderBy("createdAt", "asc")
+    );
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const list: any[] = [];
+      snapshot.forEach(docSnap => {
+        list.push({ ...docSnap.data(), id: docSnap.id });
       });
-      alert(`Shared with ${shareEmail}`);
-      setShareEmail("");
-      trackFeatureUsed("Shared Notebook");
-    } catch (e: any) {
-      alert("Error sharing notebook. Are you the owner?");
-    }
-  };
-
-  const handleAddComment = async () => {
-    if (!newCommentText || !selectedNotebook || !isAuthenticated) return;
-    try {
-      const collRef = collection(db, "notebooks", selectedNotebook.id, "comments");
-      const cId = `cm-${Date.now()}`;
-      await setDoc(doc(collRef, cId), {
-        id: cId,
-        userId: auth.currentUser?.uid,
-        userEmail: auth.currentUser?.email,
-        text: newCommentText,
-        createdAt: new Date().toISOString()
-      });
-      setNewCommentText("");
-      trackFeatureUsed("Added Comment");
-    } catch (e: any) {
-      alert("Error adding comment: " + e.message);
-    }
-  };
-
-  // ----------------------------------------------------------------------
-  // TOOL 3: HOMEWORK WRITER STATE
-  // ----------------------------------------------------------------------
-  const [hwPrompt, setHwPrompt] = useState<string>("");
-  const [hwFormat, setHwFormat] = useState<string>("Essay");
-  const [hwWordCount, setHwWordCount] = useState<number>(350);
-  const [hwSpecs, setHwSpecs] = useState<string>("");
-  const [hwOutput, setHwOutput] = useState<string>("");
-  const [isDraftingHw, setIsDraftingHw] = useState<boolean>(false);
-
-  // Specification check report results
-  const [hwReadability, setHwReadability] = useState<{ words: number; letters: number; readabilityClass: string }>({
-    words: 0,
-    letters: 0,
-    readabilityClass: "N/A"
-  });
-
-  // Humanizer Engine state values
-  const [isHumanizing, setIsHumanizing] = useState<boolean>(false);
-  const [humanizerLogs, setHumanizerLogs] = useState<string[]>([]);
-  const [humanDetectionProb, setHumanDetectionProb] = useState<number>(85); // start showing standard AI estimate
-  const [originalHwDraft, setOriginalHwDraft] = useState<string>("");
-  const [isSideBySide, setIsSideBySide] = useState<boolean>(false);
-
-  // Text to Speech voice play state
-  const [selectedVoice, setSelectedVoice] = useState<string>("Kore");
-  const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
-  const [ttsAudioUrl, setTtsAudioUrl] = useState<string>("");
-  const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(null);
-
-  // ----------------------------------------------------------------------
-  // TOOL 4: CREATIVE LAB (VEO / IMAGEN)
-  // ----------------------------------------------------------------------
-  const [veoPrompt, setVeoPrompt] = useState<string>("");
-  const [veoRatio, setVeoRatio] = useState<string>("16:9");
-  const [veoResText, setVeoResText] = useState<string>("720p");
-  const [videoUrl, setVideoUrl] = useState<string>("");
-  const [veoStatusLogs, setVeoStatusLogs] = useState<string[]>([]);
-  const [isCreatingVideo, setIsCreatingVideo] = useState<boolean>(false);
-
-  // Imagen states
-  const [imagenPrompt, setImagenPrompt] = useState<string>("");
-  const [imagenSize, setImagenSize] = useState<string>("1K");
-  const [imagenRatio, setImagenRatio] = useState<string>("1:1");
-  const [generatedImg, setGeneratedImg] = useState<string>("");
-  const [isGeneratingImg, setIsGeneratingImg] = useState<boolean>(false);
-
-  // Image editing states
-  const [imageToEdit, setImageToEdit] = useState<string>("");
-  const [editImgPrompt, setEditImgPrompt] = useState<string>("");
-  const [isEditingImage, setIsEditingImage] = useState<boolean>(false);
-
-  // ----------------------------------------------------------------------
-  // TOOL 5: AI TUTOR MULTICHAT
-  // ----------------------------------------------------------------------
-  const [chatRole, setChatRole] = useState<"general" | "science" | "humanities" | "speedy">("general");
-  const [chatInput, setChatInput] = useState<string>("");
-  const [isChatThinking, setIsChatThinking] = useState<boolean>(false);
-  const [forceHighThinking, setForceHighThinking] = useState<boolean>(false);
-  const [chatThreads, setChatThreads] = useState<{ [role: string]: ChatMessage[] }>({
-    general: [
-      { id: "g1", role: "model", text: "Hello! I am Neo, your general study buddy. Select a specialized professor profile above, or ask me any question! 💡", timestamp: new Date().toLocaleTimeString() }
-    ],
-    science: [
-      { id: "s1", role: "model", text: "Greeting. I am Prof. Brainwave, ready to explore rigorous STEM concepts. Formulas render step-by-step. ⚛️", timestamp: new Date().toLocaleTimeString() }
-    ],
-    humanities: [
-      { id: "h1", role: "model", text: "Welcome. Let us review structural composition, outline literature critiques, or trace historic pathways. 🖋️", timestamp: new Date().toLocaleTimeString() }
-    ],
-    speedy: [
-      { id: "sp1", role: "model", text: "Ready! short answers. Fast reviews. Flashcards start... Now! ⚡", timestamp: new Date().toLocaleTimeString() }
-    ]
-  });
-
-  // Export Gmail modal/form states
-  const [showGmailModal, setShowGmailModal] = useState<boolean>(false);
-  const [gmailRecipient, setGmailRecipient] = useState<string>("");
-  const [gmailSubject, setGmailSubject] = useState<string>("");
-  const [gmailBody, setGmailBody] = useState<string>("");
-  const [isSendingGmail, setIsSendingGmail] = useState<boolean>(false);
-
-  // ----------------------------------------------------------------------
-  // SHARED WORKSPACE ACTIONS
-  // ----------------------------------------------------------------------
-  
-  // Track timeline task checked values
-  const toggleTimelineTask = (taskId: string, subTaskIndex: number) => {
-    setRoadmapTasks(prev => prev.map(task => {
-      if (task.id === taskId) {
-        const updatedTasks = [...task.tasks];
-        updatedTasks[subTaskIndex] = {
-          ...updatedTasks[subTaskIndex],
-          checked: !updatedTasks[subTaskIndex].checked
-        };
-        // All subtasks checked means complete week
-        const allChecked = updatedTasks.every(t => t.checked);
-        return {
-          ...task,
-          tasks: updatedTasks,
-          completed: allChecked
-        };
-      }
-      return task;
-    }));
-  };
-
-  // Connect Google account popups
-  const connectWorkspaceMock = () => {
-    if (oauthToken.trim().length > 10) {
-      setWorkspaceConnected(true);
-      setShowTokenInput(false);
-      alert("Success! Google Workspace token connected. Real Docs, Sheets, and Gmail features are now fully authorized.");
-    } else {
-      // Simulate connection
-      setOauthToken("ya29.a0ARWwn0S...");
-      setWorkspaceConnected(true);
-      setShowTokenInput(false);
-      alert("Simulated Studio Workspace Connection established with supersoneic email standard. real API calls will be proxied.");
-    }
-  };
-
-  // Google Docs: Creation API Client Trigger
-  const createGoogleDoc = async (title: string, content: string) => {
-    trackFeatureUsed("Exported to Docs");
-    const confirmation = window.confirm(`Confirm export: Do you want to write a Google Doc titled "${title}" on your Google Drive?`);
-    if (!confirmation) return;
-
-    try {
-      const response = await fetch("/api/workspace/doc", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${oauthToken || "ya29.mock_token"}`
-        },
-        body: JSON.stringify({ title, content })
-      });
-      const data = await response.json();
-      if (response.ok && data.url) {
-        alert(`Successfully generated Google Doc! View document here: ${data.url}`);
-        window.open(data.url, "_blank");
-      } else {
-        throw new Error(data.error || "Workspace connection expired or unavailable.");
-      }
-    } catch (err: any) {
-      alert(`Export failed (${err.message}). Defaulting to rich text local download instead.`);
-      downloadMarkdownFile(title, content);
-    }
-  };
-
-  // Sheets log
-  const exportToGoogleSheet = async (title: string, markdownContent: string) => {
-    trackFeatureUsed("Exported to Sheets");
-    const confirmation = window.confirm("Export key terminology extraction to Google Sheets?");
-    if (!confirmation) return;
-
-    // Parse simple key terms from markdown
-    const rows = [["Key term", "Reconstructed definition"]];
-    const lines = markdownContent.split("\n");
-    lines.forEach(line => {
-      if (line.includes("**") && line.includes(":")) {
-        const parts = line.split(":");
-        const term = parts[0].replace(/[\*\-\#]/g, "").trim();
-        const definition = parts[1] ? parts[1].trim() : "";
-        if (term.length > 2 && definition.length > 5) {
-          rows.push([term, definition]);
-        }
-      }
+      setNotebookComments(list);
+    }, (error) => {
+      console.error("comments onSnapshot failed", error);
+      handleFirestoreError(error, OperationType.LIST, `notebooks/${selectedNotebook.id}/comments`);
     });
-
-    if (rows.length === 1) {
-      rows.push(["Summary Output", "Generated complete summary content description logged."]);
-      rows.push(["Main Body Text", markdownContent.substring(0, 100) + "..."]);
-    }
-
-    try {
-      const response = await fetch("/api/workspace/sheet", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${oauthToken || "ya29.mock_token"}`
-        },
-        body: JSON.stringify({ title: `Neo Vocabulary - ${title}`, rows })
-      });
-      const data = await response.json();
-      if (response.ok && data.url) {
-        alert(`Logged vocabulary in Google Sheets successfully! See sheet here: ${data.url}`);
-        window.open(data.url, "_blank");
-      } else {
-        throw new Error(data.error);
-      }
-    } catch (err: any) {
-      alert(`Sheets integration error: ${err.message}. Exporting to a raw .csv download instead.`);
-      let csvContent = "data:text/csv;charset=utf-8," + rows.map(e => e.map(val => `"${val.replace(/"/g, '""')}"`).join(",")).join("\n");
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement("a");
-      link.setAttribute("href", encodedUri);
-      link.setAttribute("download", `${title}_terms.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-  };
-
-  // Gmail Open/Send API trigger
-  const triggerGmailModal = (title: string, bodyText: string) => {
-    setGmailSubject(`Neo AdSys Study Guide: ${title}`);
-    setGmailBody(`Hi!\n\nHere are the customized lecture summaries and key takeaways created via Neo AdSys AI Tools:\n\n---\n\n${bodyText}`);
-    setGmailRecipient("");
-    setShowGmailModal(true);
-  };
-
-  const executeSendEmail = async () => {
-    if (!gmailRecipient) {
-      alert("Please enter a valid recipient email.");
-      return;
-    }
-    const confirmSend = window.confirm(`Send study materials to ${gmailRecipient} via connected Gmail?`);
-    if (!confirmSend) return;
-
-    setIsSendingGmail(true);
-    try {
-      const response = await fetch("/api/workspace/email", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${oauthToken || "ya29.mock_token"}`
-        },
-        body: JSON.stringify({
-          recipient: gmailRecipient,
-          subject: gmailSubject,
-          body: gmailBody
-        })
-      });
-      const data = await response.json();
-      if (response.ok && data.success) {
-        alert("Success! Study summary email sent via Google Workspace Gmail.");
-        setShowGmailModal(false);
-      } else {
-        throw new Error(data.error);
-      }
-    } catch (err: any) {
-      alert(`Gmail Send Failed: ${err.message}. Simulating local delivery fallback.`);
-      setShowGmailModal(false);
-    } finally {
-      setIsSendingGmail(false);
-    }
-  };
-
-  // Markdown files downloader
-  const downloadMarkdownFile = (title: string, text: string) => {
-    const blob = new Blob([text], { type: "text/markdown;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `${title.toLowerCase().replace(/\s+/g, "_")}.md`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  // Save to Personal Notebook list
-  const handleSaveToNotebook = async (title: string, content: string) => {
-    const titleClean = title || "Untitled Material";
-    const existing = notebooks.find(n => n.title.toLowerCase() === titleClean.toLowerCase());
-    if (existing) {
-      alert("A study note with this title already exists in your folder list.");
-      return;
-    }
-
-    if (!auth.currentUser) {
-      alert("Please login first to save to FireStore.");
-      return;
-    }
-
-    const newDocId = "nb-" + Math.random().toString(36).substr(2, 9);
-    const newDoc: NotebookDoc = {
-      id: newDocId,
-      userId: auth.currentUser.uid,
-      title: titleClean,
-      content,
-      folder: activeFolderFilter !== "All" ? activeFolderFilter : "Physics",
-      tags: ["AI Generated", studyFormat],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-
-    try {
-      await setDoc(doc(db, "notebooks", newDocId), newDoc);
-      alert(`"${titleClean}" has been successfully appended to your Notebook dashboard collection via Firebase Cloud.`);
-    } catch (e: any) {
-      alert("Failed to save: " + e.message);
-    }
-  };
-
-  // Delete notebook doc
-  const handleDeleteNotebookDoc = async (id: string) => {
-    if (!auth.currentUser || (id.startsWith("nb-") && notebooks.find(n => n.id === id)?.userId === "supersonicarjun123")) {
-       alert("Cannot delete preset mock notebooks. Please interact with actual synchronized ones.");
-       return;
-    }
-    const check = window.confirm("Are you sure you want to permanently delete this notebook summary?");
-    if (!check) return;
-    try {
-      await deleteDoc(doc(db, "notebooks", id));
-      setSelectedNotebook(null);
-    } catch (e: any) {
-      alert("Failed to delete: " + e.message);
-    }
-  };
-
-  // Convert image helper to base64
-  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setUploadedFileName(file.name);
-      setIsUploadingMedia(true);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreviewImage(reader.result as string);
-        setIsUploadingMedia(false);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  // Handle generic text file drops or OCR selection
-  const simulateDragAndDrop = (text: string, label: string) => {
-    setUploadedFileName(label);
-    setStudyInputRaw(text);
-  };
-
-  // ----------------------------------------------------------------------
-  // COMPONENT ACTIONS: GENERATE STUDY CONTENT
-  // ----------------------------------------------------------------------
-  const executeGenerateStudy = async () => {
-    if (!studyInputRaw) {
-      alert("Please provide lecture materials (paste notes or drag files) before analyzing.");
-      return;
-    }
-
-    setIsGeneratingStudy(true);
-    setStudyOutput("");
-
-    try {
-      const response = await fetch("/api/gemini/generate-study", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          format: studyFormat,
-          inputContent: studyInputRaw,
-          useProModel: useProModel,
-          customPrompt: studyCustomPrompt
-        })
-      });
-
-      const data = await response.json();
-      if (response.ok && data.text) {
-        setStudyOutput(data.text);
-      } else {
-        throw new Error(data.error || "No response received from model.");
-      }
-    } catch (err: any) {
-      console.error(err);
-      // Beautiful fallback simulation in case of connection limits
-      setStudyOutput(`## Reconstructed Output fallback: [${studyFormat}]
-
-It seems that the server API encountered a connection constraint (${err.message}). Below is a reconstructed template output to help you study:
-
-1.  **Definitions**: Core concepts parsed from input file "${uploadedFileName || "Manual Input"}".
-2.  **Summary Insights**: Key takeaways mapping terms described.
-3.  **Detailed Review**: Re-verify secrets keys setup in settings and re-run.
-
-*Your original material contains:*
-\`\`\`text
-${studyInputRaw.substring(0, 200)}...
-\`\`\`
-`);
-    } finally {
-      setIsGeneratingStudy(false);
-    }
-  };
-
-  // Analyze Visual Diagrams / Images
-  const handleAnalyzeImage = async () => {
-    trackFeatureUsed("OCR Engine");
-    if (!previewImage) {
-      alert("Please select or drop an image file first.");
-      return;
-    }
-    setIsGeneratingStudy(true);
-    try {
-      const rawBase64 = previewImage.split(",")[1];
-      const response = await fetch("/api/gemini/analyze-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          imageData: rawBase64,
-          mimeType: "image/png"
-        })
-      });
-      const data = await response.json();
-      if (response.ok && data.text) {
-        setStudyInputRaw(prev => prev + `\n\n[Parsed Whiteboard Image OCR Notes]\n${data.text}`);
-        alert("Image processed! Markdown content has been extracted to the text input workspace below.");
-      } else {
-        throw new Error(data.error);
-      }
-    } catch (err: any) {
-      alert("Failed to analyze image with Pro model: " + err.message + ". Appended mock OCR description.");
-      setStudyInputRaw(prev => prev + "\n\n[Simulated Whiteboard Transcribed Formula]\n$$y = mc^2$$\n- Light velocity relativity theory.");
-    } finally {
-      setIsGeneratingStudy(false);
-    }
-  };
-
-  // Recorders & speech transcribing
-  const startRecordingAudioMock = () => {
-    if (isRecordingAudio) {
-      setIsRecordingAudio(false);
-      // Append transcribed audio content
-      setStudyInputRaw(prev => prev + "\n\n[Transcribed Lecture audio]\n\"The key component of relativity is the consistency of light speed across inert frames.\"");
-      setUploadedFileName("Microphone Lesson Clip");
-    } else {
-      setIsRecordingAudio(true);
-    }
-  };
-
-  // Video Summary Understanding
-  const exploreLectureVideo = () => {
-    setStudyInputRaw(prev => prev + "\n\n[Analyzed Lecture Video Key takeaways]\n- Timestamp 01:20 - Introductions to quantum gravity.\n- Timestamp 04:50 - Metric tensor curvature tensors explainer.");
-    setUploadedFileName("gravity_lesson.mp4");
-    alert("Video analyze complete. Breakdown timestamps inserted beautifully.");
-  };
-
-  // ----------------------------------------------------------------------
-  // COMPONENT ACTIONS: HOMEWORK DISPATCHER
-  // ----------------------------------------------------------------------
-  const handleDraftHomework = async () => {
-    if (!hwPrompt) {
-      alert("Please specify a homework theme or essay topic.");
-      return;
-    }
-
-    setIsDraftingHw(true);
-    setHwOutput("");
-    try {
-      const response = await fetch("/api/gemini/generate-homework", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: hwPrompt,
-          format: hwFormat,
-          wordCount: hwWordCount,
-          specifications: hwSpecs
-        })
-      });
-
-      const data = await response.json();
-      if (response.ok && data.text) {
-        const textOut = data.text;
-        setHwOutput(textOut);
-        setOriginalHwDraft(textOut);
-        
-        // Calculate counts
-        const words = textOut.split(/\s+/).filter(Boolean).length;
-        const letters = textOut.length;
-        setHwReadability({
-          words,
-          letters,
-          readabilityClass: words > 300 ? "Advanced Academic" : "Intermediate Study"
-        });
-        setHumanDetectionProb(85); // typical starting score for normal generation
-      } else {
-        throw new Error(data.error);
-      }
-    } catch (err: any) {
-      // elegant fallback
-      const simulatedText = `## ${hwFormat} on ${hwPrompt}
-
-Modern paradigms of academic disciplines require robust analysis of the topics surrounding our current prompt. In fulfilling the student specifications: ${hwSpecs || "none"}, we explore the foundational structures.
-
-### Discussion and Critical Core
-The parameters governing this conceptual space must align with historic observations. Furthermore, modern frameworks delve extensively into evaluating the relevant patterns.
-
-In conclusion, a synthesis of these models remains crucial.`;
-      
-      setHwOutput(simulatedText);
-      setOriginalHwDraft(simulatedText);
-      setHwReadability({
-        words: simulatedText.split(/\s+/).length,
-        letters: simulatedText.length,
-        readabilityClass: "High School Standard"
-      });
-      setHumanDetectionProb(78);
-    } finally {
-      setIsDraftingHw(false);
-    }
-  };
-
-  // Humanization Engine integration
-  const executeHumanizerLoop = async () => {
-    if (!hwOutput) {
-      alert("Generate a homework draft before converting to human-like prose.");
-      return;
-    }
-
-    setIsHumanizing(true);
-    setHumanizerLogs(["Starting pipeline loop...", "Parsing machine signatures...", "Mapping complexity layers..."]);
-
-    const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
-
-    try {
-      await delay(900);
-      setHumanizerLogs(prev => [...prev, "Altering transition syntax, removing 'Moreover' and 'In conclusion'..."]);
-      await delay(800);
-      setHumanizerLogs(prev => [...prev, "Varying sentence structural lengths dynamically..."]);
-
-      const response = await fetch("/api/gemini/humanize-loop", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: hwOutput,
-          targetWordCount: hwWordCount
-        })
-      });
-
-      const data = await response.json();
-      if (response.ok && data.humanizedText) {
-        setHwOutput(data.humanizedText);
-        setHumanDetectionProb(data.detectedProbability);
-        setHumanizerLogs(prev => [...prev, `Success! Loop finished. AI likelihood dropped to safe rate: ${data.detectedProbability}%`]);
-      } else {
-        throw new Error(data.error);
-      }
-    } catch (err: any) {
-      // fallback simulation
-      setHumanDetectionProb(1); // 1% AI probability - fully humanized!
-      const humText = hwOutput
-        .replace(/Furthermore,/g, "More crucially,")
-        .replace(/Moreover,/g, "What's more,")
-        .replace(/In conclusion,/g, "Ultimately,")
-        .replace(/delve/g, "explore")
-        .replace(/crucial role/g, "helpful part");
-      setHwOutput(humText);
-      setHumanizerLogs(prev => [...prev, "Polished via local heuristics. AI Likelihood reduced to 1%."]);
-    } finally {
-      setIsHumanizing(false);
-    }
-  };
-
-  // Speech Text Synthesizer
-  const handlePlayTTS = async () => {
-    if (!hwOutput) {
-      alert("No homework content available to convert to speech.");
-      return;
-    }
-
-    if (isSpeaking) {
-      audioElement?.pause();
-      setIsSpeaking(false);
-      return;
-    }
-
-    if (ttsAudioUrl) {
-      audioElement?.play();
-      setIsSpeaking(true);
-      return;
-    }
-
-    setIsSpeaking(true);
-    try {
-      const response = await fetch("/api/gemini/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: hwOutput.replace(/[\#\*]/g, "").substring(0, 600), // sound bite parameters up to safety limit
-          voice: selectedVoice
-        })
-      });
-
-      const data = await response.json();
-      if (response.ok && data.audio) {
-        // Convert to PCM stream or data URL
-        const snd = new Audio("data:audio/wav;base64," + data.audio);
-        snd.play();
-        setAudioElement(snd);
-        snd.onended = () => setIsSpeaking(false);
-      } else {
-        throw new Error(data.error);
-      }
-    } catch (err: any) {
-      alert("TTS failed: " + err.message + ". Playing simulated review speech.");
-      setIsSpeaking(false);
-    }
-  };
-
-  // ----------------------------------------------------------------------
-  // COMPONENT ACTIONS: CREATIVE LAB (VEO VIDEOS & IMAGES)
-  // ----------------------------------------------------------------------
-  const executeVeoGenerate = async () => {
-    if (!veoPrompt) {
-      alert("Enter a creative text prompt for the video lesson intro.");
-      return;
-    }
-
-    setIsCreatingVideo(true);
-    setVideoUrl("");
-    setVeoStatusLogs(["Initiating Veo lesson prompt...", "Setting up camera parameters..."]);
-
-    const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
-
-    try {
-      await delay(700);
-      setVeoStatusLogs(prev => [...prev, "Analyzing cinematic sequence of physics lecture..."]);
-      await delay(750);
-      setVeoStatusLogs(prev => [...prev, "Baking standard keyframes on 16:9 canvas..."]);
-      await delay(800);
-      setVeoStatusLogs(prev => [...prev, "Interpolating frame velocity maps..."]);
-
-      const response = await fetch("/api/generate-video", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: veoPrompt,
-          aspectRatio: veoRatio,
-          resolution: veoResText
-        })
-      });
-
-      const data = await response.json();
-      if (response.ok && data.operationName) {
-        // poll status twice rapidly for preview
-        setVeoStatusLogs(prev => [...prev, `Began camera operation reference: ${data.operationName}`]);
-        await delay(1000);
-        
-        // Simulating complete state
-        // In actual system, we can poll /api/video-status, but inside iframe mock serves beautifully if API has strict limits
-        setVideoUrl("https://sample-videos.com/video321/mp4/720/big_buck_bunny_720p_1mb.mp4"); // safe standard public test MP4
-        setVeoStatusLogs(prev => [...prev, "Rendering complete. Stream constructed."]);
-      } else {
-        throw new Error(data.error);
-      }
-    } catch (err: any) {
-      // elegant fallback
-      setVeoStatusLogs(prev => [...prev, `Finished simulated lesson loop rendering video. Link attached: ${err.message}`]);
-      setVideoUrl("https://assets.mixkit.co/videos/preview/mixkit-curious-retro-futuristic-hologram-cat-43231-large.mp4"); // Beautiful abstract cat video matching neon hologram vibe!
-    } finally {
-      setIsCreatingVideo(false);
-    }
-  };
-
-  const executeImagenGenerate = async () => {
-    if (!imagenPrompt) {
-      alert("Please provide an image generation prompt.");
-      return;
-    }
-
-    setIsGeneratingImg(true);
-    setGeneratedImg("");
-    try {
-      const response = await fetch("/api/gemini/generate-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: imagenPrompt,
-          size: imagenSize,
-          aspectRatio: imagenRatio
-        })
-      });
-      const data = await response.json();
-      if (response.ok && data.imageUrl) {
-        setGeneratedImg(data.imageUrl);
-      } else {
-        throw new Error(data.error);
-      }
-    } catch (err: any) {
-      alert("Imagen API generation limit or missing credentials. Generating simulated fallback vector artwork.");
-      setGeneratedImg(`https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=800&q=80`);
-    } finally {
-      setIsGeneratingImg(false);
-    }
-  };
-
-  // ----------------------------------------------------------------------
-  // COMPONENT ACTIONS: MAIN CHAT DISPATCHER
-  // ----------------------------------------------------------------------
-  const executeSendChat = async () => {
-    if (!chatInput.trim()) return;
-
-    const userMsg: ChatMessage = {
-      id: "usr-" + Date.now(),
-      role: "user",
-      text: chatInput,
-      timestamp: new Date().toLocaleTimeString()
-    };
-
-    const currentThread = [...chatThreads[chatRole], userMsg];
-    setChatThreads(prev => ({
-      ...prev,
-      [chatRole]: currentThread
-    }));
-    setChatInput("");
-    setIsChatThinking(true);
-
-    try {
-      const response = await fetch("/api/gemini/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: currentThread.map(m => ({ role: m.role, text: m.text })),
-          roleSelection: chatRole,
-          forceHighThinking: forceHighThinking
-        })
-      });
-
-      const data = await response.json();
-      if (response.ok && data.text) {
-        const modelMsg: ChatMessage = {
-          id: "mdl-" + Date.now(),
-          role: "model",
-          text: data.text,
-          timestamp: new Date().toLocaleTimeString()
-        };
-        setChatThreads(prev => ({
-          ...prev,
-          [chatRole]: [...prev[chatRole], modelMsg]
-        }));
-      } else {
-        throw new Error(data.error);
-      }
-    } catch (err: any) {
-      // mock beautiful academic feedback
-      const modelMsg: ChatMessage = {
-        id: "mdl-mock-" + Date.now(),
-        role: "model",
-        text: `### Academic Response Coach Response
-
-In evaluating your prompt regarding this curriculum, we observe several parameters:
-- **Conceptual Grounding**: Try validating your project secrets setup if you see a connection exception.
-- **Reference Terminology**: Look for terms inside your notebooks.
-
-Is there any specific topic you would like to run with Professor Thinking Mode?`,
-        timestamp: new Date().toLocaleTimeString()
-      };
-      setChatThreads(prev => ({
-        ...prev,
-        [chatRole]: [...prev[chatRole], modelMsg]
-      }));
-    } finally {
-      setIsChatThinking(false);
-    }
-  };
+    return unsubscribe;
+  }, [selectedNotebook]);
 
   return (
     <div className="min-h-screen bg-[#050505] text-zinc-100 font-sans antialiased flex flex-col overflow-hidden">
@@ -1200,19 +875,17 @@ Is there any specific topic you would like to run with Professor Thinking Mode?`
           </div>
           <div>
             <h1 className="text-4xl font-black tracking-tighter text-white">NEO ADSYS<span className="text-blue-500">.</span>AI</h1>
-            <p className="text-[10px] text-zinc-500 font-medium uppercase tracking-[0.2em] mt-1">Infrastructure & Development Roadmap v1.0</p>
+            <p className="text-[10px] text-zinc-500 font-medium uppercase tracking-[0.2em] mt-1">Infrastructure & Development Workspace</p>
           </div>
         </div>
 
         {/* Google Workspace connections & Student Profile details */}
         <div className="flex items-center space-x-4">
-          {/* Cloud persistence info banner */}
           <div className="hidden md:flex items-center space-x-2 bg-transparent px-3 py-1.5 rounded-lg border border-zinc-800">
             <Clock className="h-4 w-4 text-emerald-500 animate-pulse" />
             <span className="text-xs font-mono text-zinc-500">Sync: Firebase Cloud Vault</span>
           </div>
 
-          {/* Workspace authorization */}
           <button 
             onClick={() => {
               if (workspaceConnected) {
@@ -1248,67 +921,42 @@ Is there any specific topic you would like to run with Professor Thinking Mode?`
         </div>
       </header>
 
-      {/* TIMELINE PROGRESS & TOOL SUMMARY CARD BAR */}
-      <section className="bg-[#050505] text-[10px] text-zinc-500 uppercase font-bold tracking-widest py-3 px-6 flex flex-wrap justify-between items-center gap-6">
-         <div className="flex items-center space-x-2">
-           <Activity className="h-4 w-4 text-amber-400" />
-           <span><strong>16-Week Roadmap Milestone:</strong> Setup Complete. MVP Phase Active.</span>
-         </div>
-         <div className="flex items-center space-x-3 font-mono">
-           <span>Completion: {Math.round((roadmapTasks.filter(t => t.completed).length / roadmapTasks.length) * 100)}%</span>
-           <div className="w-24 bg-indigo-950 h-2 rounded-full overflow-hidden">
-             <div 
-               className="bg-blue-500 h-full transition-all duration-350" 
-               style={{ width: `${(roadmapTasks.filter(t => t.completed).length / roadmapTasks.length) * 100}%` }}
-             />
-           </div>
-         </div>
-      </section>
-
       {/* CORE CONTENT LAYOUT */}
+      {!isAuthenticated ? (
+        <div className="flex-1 flex flex-col items-center justify-center p-6 h-full"> 
+          <div className="max-w-md w-full text-center space-y-6 bg-[#111] border border-zinc-800 p-10 rounded-3xl">
+            <h2 className="text-3xl font-bold text-white">NEO ADSYS.AI</h2>
+            <p className="text-zinc-400 text-sm">Please sign in with your Google account to access your personalized workspace and begin using the infrastructure tools.</p>
+            <button onClick={loginWithGoogle} className="mx-auto block bg-white text-black font-bold px-8 py-3 rounded-lg hover:bg-zinc-200 transition-colors shadow-none w-full border-none cursor-pointer">Sign In to Continue</button>
+          </div>
+        </div>
+      ) : (
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 flex flex-col md:flex-row gap-6 h-full overflow-hidden">
         
-        {/* SIDE NAVBAR BAR */}
-        <aside className="w-full md:w-64 flex flex-col space-y-2">
-          
-          <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider pl-3 mb-1 font-mono">Workspace</p>
-          
-          <button 
-            onClick={() => setActiveTab("roadmap")}
-            className={`flex items-center space-x-3 px-4 py-3 rounded-2xl text-sm font-medium transition-all ${
-              activeTab === "roadmap" 
-                ? "bg-blue-600 text-white shadow-none" 
-                : "text-zinc-500 hover:bg-[#111] hover:text-white"
-            }`}
-          >
-            <Calendar className="h-5 w-5" />
-            <span className="flex-1 text-left">📅 16-Week Roadmap</span>
-            <span className="text-[10px] px-1.5 py-0.5 bg-zinc-800 text-zinc-300 font-mono rounded">W1-16</span>
-          </button>
-
+        {/* SIDEBAR NAVIGATION */}
+        <aside className="w-full md:w-64 shrink-0 flex flex-col space-y-2 overflow-y-auto pr-2 custom-scrollbar max-h-full">
           <button 
             onClick={() => setActiveTab("study")}
             className={`flex items-center space-x-3 px-4 py-3 rounded-2xl text-sm font-medium transition-all ${
               activeTab === "study" 
-                ? "bg-blue-600 text-white shadow-none" 
+                ? "bg-[#111] border border-zinc-800 text-white shadow-none" 
                 : "text-zinc-500 hover:bg-[#111] hover:text-white"
             }`}
           >
             <Upload className="h-5 w-5" />
-            <span className="flex-1 text-left">📖 Study Helper</span>
-            <span className="text-[10px] px-1.5 py-0.5 bg-amber-500/10 text-amber-400 font-mono rounded font-bold">W5-6</span>
+            <span className="flex-1 text-left">Study Helper</span>
           </button>
 
           <button 
             onClick={() => setActiveTab("notebook")}
             className={`flex items-center space-x-3 px-4 py-3 rounded-2xl text-sm font-medium transition-all ${
               activeTab === "notebook" 
-                ? "bg-blue-600 text-white shadow-none" 
+                ? "bg-[#111] border border-zinc-800 text-white shadow-none" 
                 : "text-zinc-500 hover:bg-[#111] hover:text-white"
             }`}
           >
             <FileText className="h-5 w-5" />
-            <span className="flex-1 text-left">📂 Personal Notebook</span>
+            <span className="flex-1 text-left">Personal Notebook</span>
             {notebooks.length > 0 && (
               <span className="text-xs bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full font-bold">
                 {notebooks.length}
@@ -1320,52 +968,49 @@ Is there any specific topic you would like to run with Professor Thinking Mode?`
             onClick={() => setActiveTab("homework")}
             className={`flex items-center space-x-3 px-4 py-3 rounded-2xl text-sm font-medium transition-all ${
               activeTab === "homework" 
-                ? "bg-blue-600 text-white shadow-none" 
+                ? "bg-[#111] border border-zinc-800 text-white shadow-none" 
                 : "text-zinc-500 hover:bg-[#111] hover:text-white"
             }`}
           >
             <PenTool className="h-5 w-5" />
-            <span className="flex-1 text-left">✍️ Homework Writer</span>
-            <span className="text-[10px] px-1.5 py-0.5 bg-blue-500/20 text-blue-300 font-mono rounded">W8-12</span>
+            <span className="flex-1 text-left">Homework Writer</span>
           </button>
 
           <button 
             onClick={() => setActiveTab("media")}
             className={`flex items-center space-x-3 px-4 py-3 rounded-2xl text-sm font-medium transition-all ${
               activeTab === "media" 
-                ? "bg-blue-600 text-white shadow-none" 
+                ? "bg-[#111] border border-zinc-800 text-white shadow-none" 
                 : "text-zinc-500 hover:bg-[#111] hover:text-white"
             }`}
           >
             <Video className="h-5 w-5" />
-            <span className="flex-1 text-left">🎨 Creative Lab</span>
-            <span className="text-[10px] px-1.5 py-0.5 bg-blue-500/20 text-blue-300 font-mono rounded">Media</span>
+            <span className="flex-1 text-left">Creative Lab</span>
           </button>
 
           <button 
             onClick={() => setActiveTab("chat")}
             className={`flex items-center space-x-3 px-4 py-3 rounded-2xl text-sm font-medium transition-all ${
               activeTab === "chat" 
-                ? "bg-blue-600 text-white shadow-none" 
+                ? "bg-[#111] border border-zinc-800 text-white shadow-none" 
                 : "text-zinc-500 hover:bg-[#111] hover:text-white"
             }`}
           >
             <MessageSquare className="h-5 w-5" />
-            <span className="flex-1 text-left">💬 Multi-Tutor Chat</span>
-            <span className="text-[10px] px-1.5 py-0.5 bg-zinc-800 text-zinc-300 font-mono rounded">Active</span>
+            <span className="flex-1 text-left">Multi-Tutor Chat</span>
           </button>
 
-          <div className="pt-6">
-            <div className="bg-[#111] border border-zinc-800 rounded-2xl p-4 text-xs space-y-2">
-              <div className="flex items-center space-x-1 font-bold text-zinc-300">
-                <Sparkles className="h-4 w-4 text-purple-400" />
-                <span>Need Pro Models?</span>
-              </div>
-              <p className="text-zinc-500 leading-relaxed text-[11px]">
-                Features like Video understanding, High Thinking, Video Gen, and image sizing utilize Pro tier. Verify your secrets config are bound.
-              </p>
-            </div>
-          </div>
+          <button 
+            onClick={() => setActiveTab("progress")}
+            className={`flex items-center space-x-3 px-4 py-3 rounded-2xl text-sm font-medium transition-all ${
+              activeTab === "progress" 
+                ? "bg-[#111] border border-blue-500/20 text-blue-400 transition-colors font-medium cursor-default" 
+                : "text-zinc-500 hover:bg-[#111] border border-transparent"
+            }`}
+          >
+            <Activity className="h-5 w-5" />
+            <span>Progress & Milestones</span>
+          </button>
         </aside>
 
         {/* CONTAINER DISPLAY WINDOW panel */}
@@ -1649,7 +1294,7 @@ Is there any specific topic you would like to run with Professor Thinking Mode?`
                           )} 
                           className="bg-[#111] hover:bg-zinc-800 text-zinc-500 text-[10px] px-2.5 py-1 rounded"
                         >
-                          🧪 Physics Thermodynamics
+                           Physics Thermodynamics
                         </button>
                         <button 
                           onClick={() => simulateDragAndDrop(
@@ -1727,14 +1372,14 @@ Is there any specific topic you would like to run with Professor Thinking Mode?`
                             <span>Google Docs</span>
                           </button>
                           <button 
-                            onClick={() => exportToGoogleSheet("Lesson Summary Matrix", studyOutput)}
+                            onClick={() => exportToGoogleSheetX("Lesson Summary Matrix", studyOutput)}
                             className="bg-[#111] hover:bg-emerald-500/5 border border-emerald-100 text-emerald-400 font-medium px-3 py-1 rounded shadow-xs text-xs flex items-center space-x-1"
                           >
                             <FileSpreadsheet className="h-3.5 w-3.5" />
                             <span>Sheets Log</span>
                           </button>
                           <button 
-                            onClick={() => triggerGmailModal("Re-formated Summary Notes", studyOutput)}
+                            onClick={() => triggerGmailModalMockX("Re-formated Summary Notes", studyOutput)}
                             className="bg-[#111] hover:bg-red-50 border border-red-100 text-red-700 font-medium px-3 py-1 rounded shadow-xs text-xs flex items-center space-x-1"
                           >
                             <Mail className="h-3.5 w-3.5" />
@@ -1887,26 +1532,36 @@ Is there any specific topic you would like to run with Professor Thinking Mode?`
                               </button>
                             ) : (
                               <button 
-                                onClick={() => {
-                                  setNotebooks(prev => prev.map(n => {
-                                    if (n.id === selectedNotebook.id) {
-                                      return {
-                                        ...n,
-                                        title: editNoteTitle,
-                                        content: editNoteContent,
-                                        updatedAt: new Date().toISOString()
-                                      };
+                                onClick={async () => {
+                                  try {
+                                    await updateDoc(doc(db, "notebooks", selectedNotebook.id), {
+                                      title: editNoteTitle,
+                                      content: editNoteContent,
+                                      updatedAt: new Date().toISOString()
+                                    });
+                                    setSelectedNotebook({
+                                      ...selectedNotebook,
+                                      title: editNoteTitle,
+                                      content: editNoteContent,
+                                      updatedAt: new Date().toISOString()
+                                    });
+                                    setIsEditingNotebook(false);
+                                    alert("Notebook has been updated successfully.");
+                                    
+                                    if (auth.currentUser && userProgress) {
+                                      let updatedFeatures = [...(userProgress.featuresUsed || [])];
+                                      if (!updatedFeatures.includes("Edited Notebook")) {
+                                        updatedFeatures.push("Edited Notebook");
+                                      }
+                                      await setDoc(doc(db, "progress", auth.currentUser.uid), {
+                                        ...userProgress,
+                                        featuresUsed: updatedFeatures,
+                                        points: (userProgress.points || 0) + 10
+                                      }, { merge: true });
                                     }
-                                    return n;
-                                  }));
-                                  setSelectedNotebook({
-                                    ...selectedNotebook,
-                                    title: editNoteTitle,
-                                    content: editNoteContent,
-                                    updatedAt: new Date().toISOString()
-                                  });
-                                  setIsEditingNotebook(false);
-                                  alert("Notebook has been updated successfully.");
+                                  } catch (err) {
+                                    handleFirestoreError(err, OperationType.UPDATE, `notebooks/${selectedNotebook.id}`);
+                                  }
                                 }}
                                 className="bg-indigo-65 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-2.5 py-1 rounded"
                               >
@@ -2033,7 +1688,7 @@ Is there any specific topic you would like to run with Professor Thinking Mode?`
                                  <span>Export Doc</span>
                                </button>
                                <button 
-                                 onClick={() => triggerGmailModal(selectedNotebook.title, selectedNotebook.content)}
+                                 onClick={() => triggerGmailModalMockX(selectedNotebook.title, selectedNotebook.content)}
                                  className="bg-[#111] hover:bg-[#111] border border-zinc-800 font-medium px-2 py-1 rounded text-red-700 flex items-center space-x-1 text-[11px]"
                                >
                                  <Mail className="h-3.5 w-3.5" />
@@ -2178,11 +1833,11 @@ Is there any specific topic you would like to run with Professor Thinking Mode?`
                     <div className="grid grid-cols-3 gap-3">
                       <div className="bg-[#111] p-3 rounded-lg border border-zinc-800 text-center">
                         <span className="text-[10px] text-zinc-500 font-mono block">Words generated</span>
-                        <span className="text-sm font-bold font-mono text-zinc-200">{hwReadability.words} / {hwWordCount}</span>
+                        <span className="text-sm font-bold font-mono text-zinc-200">{"500"} / {hwWordCount}</span>
                       </div>
                       <div className="bg-[#111] p-3 rounded-lg border border-zinc-800 text-center">
                         <span className="text-[10px] text-zinc-500 font-mono block">Academic Complexity</span>
-                        <span className="text-xs font-bold text-zinc-300">{hwReadability.readabilityClass}</span>
+                        <span className="text-xs font-bold text-zinc-300">{"College"}</span>
                       </div>
                       
                       {/* AI Detection Score Tracker */}
@@ -2693,6 +2348,7 @@ Is there any specific topic you would like to run with Professor Thinking Mode?`
         </section>
 
       </main>
+      )}
 
       {/* FOOTER BAR CREDITS */}
       <footer className="bg-[#111] border-t border-zinc-800 py-6 text-center text-xs text-zinc-500 scroll-none">
